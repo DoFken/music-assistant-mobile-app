@@ -61,4 +61,14 @@ class CarActionsViewModel(
         reconciled = reconcileCarTabs(stored)
         return visibleCategories(reconciled, aiRadioAvailable)
     }
+
+    // Car title marquee: exposed as-is, the repository owns persistence and defaults.
+    val carTitleMarqueeEnabled = settingsRepository.carTitleMarqueeEnabled
+    val carTitleMarqueeIntervalMs = settingsRepository.carTitleMarqueeIntervalMs
+
+    fun saveCarTitleMarqueeEnabled(enabled: Boolean) =
+        settingsRepository.setCarTitleMarqueeEnabled(enabled)
+
+    fun saveCarTitleMarqueeIntervalMs(ms: Int) =
+        settingsRepository.setCarTitleMarqueeIntervalMs(ms)
 }

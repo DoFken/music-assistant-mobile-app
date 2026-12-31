@@ -477,6 +477,32 @@ class SettingsRepository(
         flow.update { action }
     }
 
+    // Android Auto only: republish the now-playing title with a rotating window while the car
+    // is the live media host, so head units that truncate instead of scrolling show the whole
+    // title line over time. Off by default; see SharedMediaSessionManager.launchMarqueeWriter.
+    private val _carTitleMarqueeEnabled = MutableStateFlow(
+        settings.getBoolean("car_title_marquee_enabled", false),
+    )
+    val carTitleMarqueeEnabled = _carTitleMarqueeEnabled.asStateFlow()
+
+    fun setCarTitleMarqueeEnabled(enabled: Boolean) {
+        settings.putBoolean("car_title_marquee_enabled", enabled)
+        _carTitleMarqueeEnabled.update { enabled }
+    }
+
+    // How often the rotated title is republished, in ms.
+    private val _carTitleMarqueeIntervalMs = MutableStateFlow(
+        settings.getInt("car_title_marquee_interval_ms", CAR_TITLE_MARQUEE_INTERVAL_DEFAULT_MS)
+            .coerceIn(CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS),
+    )
+    val carTitleMarqueeIntervalMs = _carTitleMarqueeIntervalMs.asStateFlow()
+
+    fun setCarTitleMarqueeIntervalMs(ms: Int) {
+        val clamped = ms.coerceIn(CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS)
+        settings.putInt("car_title_marquee_interval_ms", clamped)
+        _carTitleMarqueeIntervalMs.update { clamped }
+    }
+
     // Whether player surfaces derive their background from the current track's artwork.
     private val _dynamicColors = MutableStateFlow(
         settings.getBoolean("dynamic_colors", true),
@@ -1018,6 +1044,12 @@ class SettingsRepository(
         /** The microphone boost of a spoken announcement, in dB. The default sits in the middle. */
         val ANNOUNCEMENT_MIC_GAIN_RANGE_DB = 0..24
         const val ANNOUNCEMENT_MIC_GAIN_DEFAULT_DB = 12
+
+        /** The range of the car title marquee refresh interval, in ms. */
+        val CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS = 500..5000
+
+        /** The default car title marquee refresh interval, in ms. */
+        const val CAR_TITLE_MARQUEE_INTERVAL_DEFAULT_MS = 1500
 
         private const val CAR_DSP_CONNECT_KEY = "car_dsp_action_connect"
         private const val CAR_DSP_DISCONNECT_KEY = "car_dsp_action_disconnect"

@@ -641,6 +641,9 @@
   <string name="settings_car_dsp_unavailable">A previously selected preset was removed on the server and has been reset to "Nothing".</string>
   <string name="settings_car_enqueue_action">Enqueue action</string>
   <string name="settings_car_item_actions">Item actions</string>
+  <string name="settings_car_marquee">Scrolling car title</string>
+  <string name="settings_car_marquee_description">Android Auto: shows music note, title, person and artist in one title line, and rotates it so long titles scroll. Off by default.</string>
+  <string name="settings_car_marquee_interval">Title refresh interval: %1$d ms</string>
   <string name="settings_car_subtitle">Manage settings for CarPlay/Android Auto</string>
   <string name="settings_car_tabs">Tabs</string>
   <string name="settings_client_certificate">Client certificate (mTLS)</string>

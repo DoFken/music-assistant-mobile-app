@@ -608,6 +608,9 @@
   <string name="settings_car_dsp_unavailable">Een eerder geselecteerde preset is van de server verwijderd en is teruggezet naar 'Niets'.</string>
   <string name="settings_car_enqueue_action">Wachtrij actie</string>
   <string name="settings_car_item_actions">Itemacties</string>
+  <string name="settings_car_marquee">Scrollende titel in de auto</string>
+  <string name="settings_car_marquee_description">Android Auto: toont noot, titel, persoon en artiest op één titellijn en roteert de tekst zodat lange titels scrollen. Standaard uit.</string>
+  <string name="settings_car_marquee_interval">Verversinterval van de titel: %1$d ms</string>
   <string name="settings_car_subtitle">Instellingen voor CarPlay/Android Auto beheren</string>
   <string name="settings_car_tabs">Tabbladen</string>
   <string name="settings_client_certificate">Clientcertificaat (mTLS)</string>

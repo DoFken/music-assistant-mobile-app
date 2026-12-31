@@ -20,6 +20,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.ItemKind
 import io.music_assistant.client.settings.DefaultClickOption
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.settings.carBrowsableKinds
 import io.music_assistant.client.settings.carPlayableKinds
 import io.music_assistant.client.settings.carTapAction
@@ -62,6 +65,9 @@ import musicassistantclient.composeapp.generated.resources.settings_car_bulk_for
 import musicassistantclient.composeapp.generated.resources.settings_car_dsp
 import musicassistantclient.composeapp.generated.resources.settings_car_enqueue_action
 import musicassistantclient.composeapp.generated.resources.settings_car_item_actions
+import musicassistantclient.composeapp.generated.resources.settings_car_marquee
+import musicassistantclient.composeapp.generated.resources.settings_car_marquee_description
+import musicassistantclient.composeapp.generated.resources.settings_car_marquee_interval
 import musicassistantclient.composeapp.generated.resources.settings_car_tabs
 import org.jetbrains.compose.resources.stringResource
 
@@ -101,6 +107,8 @@ fun CarSettingsScreen(
                     onClick = { showDsp = true },
                 ) { Text(stringResource(Res.string.settings_car_dsp)) }
             }
+            Spacer(Modifier.size(16.dp))
+            CarTitleMarqueeSettings(viewModel)
         }
         // Tap a sheet row → close the sheet, then open its dialog (no stacked overlays).
         if (showSheet) {
@@ -273,5 +281,46 @@ private fun CarBulkActionsDialog(
                 }
             }
         }
+    }
+}
+
+/**
+ * The car title marquee rows: a switch, and an interval slider that only appears while the
+ * feature is on. The slider commits on release, so a drag writes the setting once.
+ */
+@Composable
+private fun CarTitleMarqueeSettings(viewModel: CarActionsViewModel) {
+    val enabled by viewModel.carTitleMarqueeEnabled.collectAsStateWithLifecycle()
+    val storedInterval by viewModel.carTitleMarqueeIntervalMs.collectAsStateWithLifecycle()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.settings_car_marquee),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(Res.string.settings_car_marquee_description),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(checked = enabled, onCheckedChange = viewModel::saveCarTitleMarqueeEnabled)
+    }
+    if (enabled) {
+        var interval by remember { mutableStateOf(storedInterval.toFloat()) }
+        Text(
+            text = stringResource(Res.string.settings_car_marquee_interval, interval.toInt()),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Slider(
+            value = interval,
+            onValueChange = { interval = it },
+            onValueChangeFinished = { viewModel.saveCarTitleMarqueeIntervalMs(interval.toInt()) },
+            valueRange = SettingsRepository.CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS.first.toFloat()..
+                SettingsRepository.CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS.last.toFloat(),
+            steps = 8,
+        )
     }
 }

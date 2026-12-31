@@ -23,6 +23,10 @@ import co.touchlab.kermit.Logger
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import io.music_assistant.client.R
+import io.music_assistant.client.auto.CAR_MARQUEE_MIN_CHARS
+import io.music_assistant.client.auto.CAR_MARQUEE_STEP_CHARS
+import io.music_assistant.client.auto.carMarqueeText
+import io.music_assistant.client.auto.carMarqueeWindow
 import io.music_assistant.client.auto.toMediaDescription
 import io.music_assistant.client.auto.toUri
 import io.music_assistant.client.data.CarConnectionMonitor
@@ -39,6 +43,7 @@ import io.music_assistant.client.data.model.client.items.isLongFormSpokenContent
 import io.music_assistant.client.data.model.client.presentationChapter
 import io.music_assistant.client.data.model.client.toAbsoluteSeekSeconds
 import io.music_assistant.client.data.withPresentationChapter
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.home.QueueDisplayRow
 import io.music_assistant.client.ui.compose.home.systemQueueRows
@@ -49,6 +54,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -155,6 +161,7 @@ class SharedMediaSessionManager(
     private val applicationContext: Context,
     private val dataSource: MainDataSource,
     private val carConnection: CarConnectionMonitor,
+    private val settingsRepository: SettingsRepository,
     private val managerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private var mediaSession: MediaSessionCompat? = null
@@ -341,6 +348,7 @@ class SharedMediaSessionManager(
             launchPlaybackWriter(scope)
             launchQueueWriter(scope)
             launchBlockWriter(scope)
+            launchMarqueeWriter(scope)
         }
     }
 
@@ -429,6 +437,72 @@ class SharedMediaSessionManager(
                 if (blocked) writeBlockToSession() else liftBlockFromSession()
             }
         }
+    }
+
+    /**
+     * Car title marquee. While the setting is on and a car host is live, republish the metadata
+     * with a rotating title window so the host redraws the title line every tick and the text
+     * reads as scrolling. Only metadata: playback state and queue belong to their own writers,
+     * and rewriting them here would re-anchor the progress bar at every tick.
+     *
+     * The gates are re-checked per tick, not collected, because each is cheap and each flips
+     * between emissions: the setting, the car host, playback data existing, and no block or
+     * error (those win in [writeMarqueeMetadata]). When rotation stops, the canonical title is
+     * written once more, so a disabled feature, a left car or a paused track never leaves a
+     * mid-rotation window on screen.
+     */
+    private fun launchMarqueeWriter(scope: CoroutineScope) {
+        scope.launch {
+            var step = 0
+            var lastTrackKey: Long? = null
+            var lastWrittenTitle: String? = null
+            while (true) {
+                delay(settingsRepository.carTitleMarqueeIntervalMs.value.toLong())
+                val data = lastData ?: continue
+                val rotate = settingsRepository.carTitleMarqueeEnabled.value &&
+                    autoHostActive.value &&
+                    data.hasNowPlaying
+                if (!rotate) {
+                    if (lastWrittenTitle != null) {
+                        writeMarqueeMetadata(data, titleMetadata(data))
+                        lastWrittenTitle = null
+                    }
+                    continue
+                }
+                if (data.longItemId != lastTrackKey) {
+                    lastTrackKey = data.longItemId
+                    step = 0
+                }
+                val fullTitle =
+                    carMarqueeText(titleMetadata(data), artistMetadata(data, multiPlayer = true))
+                val window = carMarqueeWindow(fullTitle, step)
+                if (window != lastWrittenTitle) {
+                    writeMarqueeMetadata(data, window)
+                    lastWrittenTitle = window
+                }
+                if (data.isPlaying && fullTitle.length >= CAR_MARQUEE_MIN_CHARS) {
+                    step += CAR_MARQUEE_STEP_CHARS
+                }
+            }
+        }
+    }
+
+    /**
+     * Republishes the metadata with [title] in the title slot, and nothing else. Skips while
+     * the session is blocked or in error, so those presentations always win.
+     */
+    @Synchronized
+    private fun writeMarqueeMetadata(data: MediaNotificationData, title: String) {
+        if (sessionBlocked.value || currentError != null) return
+        mediaSession?.setMetadata(
+            buildMediaSessionMetadata(
+                data = data,
+                bitmap = lastBitmap,
+                unknownTrack = strings?.unknownTrack ?: "",
+                artist = artistMetadata(data, multiPlayer = true),
+                titleOverride = title,
+            ),
+        )
     }
 
     // Session source, resolved atomically per mode so a toggle can never pair a stale
@@ -844,11 +918,12 @@ internal fun buildMediaSessionMetadata(
     bitmap: Bitmap?,
     unknownTrack: String,
     artist: String,
+    titleOverride: String? = null,
 ): MediaMetadataCompat {
     val station = data.stationName?.takeIf { it.isNotBlank() }
-    // Preserve the existing non-radio title value exactly. For radio, use the station when
-    // the server has not supplied an on-air title (including a blank title).
-    val title = if (station != null) {
+    // The car title marquee republishes metadata with a rotated window; it passes the window
+    // here so every other field keeps its canonical value.
+    val title = titleOverride ?: if (station != null) {
         data.name?.takeIf { it.isNotBlank() } ?: station
     } else {
         data.name ?: unknownTrack

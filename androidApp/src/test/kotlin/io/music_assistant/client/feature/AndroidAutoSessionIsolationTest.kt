@@ -7,6 +7,7 @@ import io.music_assistant.client.data.CarConnectionMonitor
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.services.SESSION_BLOCK_DEBOUNCE_MS
 import io.music_assistant.client.services.SharedMediaSessionManager
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.support.rules.createTestRuleChain
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -35,6 +36,7 @@ class AndroidAutoSessionIsolationTest {
     private val carConnection = object : CarConnectionMonitor {
         override val connected = MutableStateFlow(false)
     }
+    private val settingsRepository: SettingsRepository by inject(SettingsRepository::class.java)
     private val managerScope = TestScope(managerDispatcher)
     private lateinit var sharedSession: SharedMediaSessionManager
 
@@ -49,6 +51,7 @@ class AndroidAutoSessionIsolationTest {
             ApplicationProvider.getApplicationContext(),
             dataSource,
             carConnection,
+            settingsRepository,
             managerScope,
         )
     }
