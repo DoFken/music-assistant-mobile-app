@@ -503,6 +503,30 @@ class SettingsRepository(
         _carTitleMarqueeIntervalMs.update { clamped }
     }
 
+    // Prefixes of the combined car title line. An empty title prefix adds nothing; an empty
+    // artist prefix falls back to a single space as the separator. Any other spacing is
+    // exactly what the user typed — see carMarqueeText. No glyph is hard-coded, because a
+    // head-unit font without the glyph would render a box.
+    private val _carTitleMarqueeTitlePrefix = MutableStateFlow(
+        settings.getString("car_title_marquee_title_prefix", ""),
+    )
+    val carTitleMarqueeTitlePrefix = _carTitleMarqueeTitlePrefix.asStateFlow()
+
+    fun setCarTitleMarqueeTitlePrefix(prefix: String) {
+        settings.putString("car_title_marquee_title_prefix", prefix)
+        _carTitleMarqueeTitlePrefix.update { prefix }
+    }
+
+    private val _carTitleMarqueeArtistPrefix = MutableStateFlow(
+        settings.getString("car_title_marquee_artist_prefix", ""),
+    )
+    val carTitleMarqueeArtistPrefix = _carTitleMarqueeArtistPrefix.asStateFlow()
+
+    fun setCarTitleMarqueeArtistPrefix(prefix: String) {
+        settings.putString("car_title_marquee_artist_prefix", prefix)
+        _carTitleMarqueeArtistPrefix.update { prefix }
+    }
+
     // Whether player surfaces derive their background from the current track's artwork.
     private val _dynamicColors = MutableStateFlow(
         settings.getBoolean("dynamic_colors", true),
@@ -1045,8 +1069,11 @@ class SettingsRepository(
         val ANNOUNCEMENT_MIC_GAIN_RANGE_DB = 0..24
         const val ANNOUNCEMENT_MIC_GAIN_DEFAULT_DB = 12
 
-        /** The range of the car title marquee refresh interval, in ms. */
-        val CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS = 500..5000
+        /**
+         * The range of the car title marquee refresh interval, in ms. The floor is 1000 ms:
+         * faster republishes make head units flicker or throttle the title line.
+         */
+        val CAR_TITLE_MARQUEE_INTERVAL_RANGE_MS = 1000..5000
 
         /** The default car title marquee refresh interval, in ms. */
         const val CAR_TITLE_MARQUEE_INTERVAL_DEFAULT_MS = 1500

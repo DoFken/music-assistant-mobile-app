@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -66,8 +67,10 @@ import musicassistantclient.composeapp.generated.resources.settings_car_dsp
 import musicassistantclient.composeapp.generated.resources.settings_car_enqueue_action
 import musicassistantclient.composeapp.generated.resources.settings_car_item_actions
 import musicassistantclient.composeapp.generated.resources.settings_car_marquee
+import musicassistantclient.composeapp.generated.resources.settings_car_marquee_artist_prefix
 import musicassistantclient.composeapp.generated.resources.settings_car_marquee_description
 import musicassistantclient.composeapp.generated.resources.settings_car_marquee_interval
+import musicassistantclient.composeapp.generated.resources.settings_car_marquee_title_prefix
 import musicassistantclient.composeapp.generated.resources.settings_car_tabs
 import org.jetbrains.compose.resources.stringResource
 
@@ -292,6 +295,8 @@ private fun CarBulkActionsDialog(
 private fun CarTitleMarqueeSettings(viewModel: CarActionsViewModel) {
     val enabled by viewModel.carTitleMarqueeEnabled.collectAsStateWithLifecycle()
     val storedInterval by viewModel.carTitleMarqueeIntervalMs.collectAsStateWithLifecycle()
+    val titlePrefix by viewModel.carTitleMarqueeTitlePrefix.collectAsStateWithLifecycle()
+    val artistPrefix by viewModel.carTitleMarqueeArtistPrefix.collectAsStateWithLifecycle()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -309,6 +314,19 @@ private fun CarTitleMarqueeSettings(viewModel: CarActionsViewModel) {
         Switch(checked = enabled, onCheckedChange = viewModel::saveCarTitleMarqueeEnabled)
     }
     if (enabled) {
+        // The prefixes are saved per keystroke; their exact spacing is what the head unit shows.
+        OutlinedTextField(
+            value = titlePrefix,
+            onValueChange = viewModel::saveCarTitleMarqueeTitlePrefix,
+            label = { Text(stringResource(Res.string.settings_car_marquee_title_prefix)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = artistPrefix,
+            onValueChange = viewModel::saveCarTitleMarqueeArtistPrefix,
+            label = { Text(stringResource(Res.string.settings_car_marquee_artist_prefix)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
         var interval by remember { mutableStateOf(storedInterval.toFloat()) }
         Text(
             text = stringResource(Res.string.settings_car_marquee_interval, interval.toInt()),

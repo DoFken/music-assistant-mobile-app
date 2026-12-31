@@ -20,10 +20,20 @@ internal const val CAR_MARQUEE_STEP_CHARS = 3
 private const val CAR_MARQUEE_SEPARATOR = "  ·  "
 
 /**
- * The combined title line: music note, track, person, artist. The emojis are the point of the
- * feature; if a head-unit font lacks a glyph, swap the two constants here in one place.
+ * The combined title line: [titlePrefix] + title + [artistPrefix] + artist.
+ *
+ * The prefixes are user-tunable settings, so no glyph (emoji or otherwise) is hard-coded here:
+ * a head-unit font that lacks a glyph would render a box instead of the decoration. [artistPrefix]
+ * doubles as the separator and falls back to a single space when empty, so the default line
+ * reads "title artist". Any other spacing is exactly what the user typed — an empty [titlePrefix]
+ * adds nothing and a non-empty [artistPrefix] is used verbatim, spaces included.
  */
-internal fun carMarqueeText(title: String, artist: String): String = "🎵 $title 🧑 $artist"
+internal fun carMarqueeText(
+    title: String,
+    artist: String,
+    titlePrefix: String,
+    artistPrefix: String,
+): String = titlePrefix + title + (if (artistPrefix.isEmpty()) " " else artistPrefix) + artist
 
 /**
  * The window of [text] shown at rotation [step]: the tail first, then [CAR_MARQUEE_SEPARATOR],

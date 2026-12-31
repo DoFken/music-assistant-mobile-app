@@ -473,8 +473,12 @@ class SharedMediaSessionManager(
                     lastTrackKey = data.longItemId
                     step = 0
                 }
-                val fullTitle =
-                    carMarqueeText(titleMetadata(data), artistMetadata(data, multiPlayer = true))
+                val fullTitle = carMarqueeText(
+                    titleMetadata(data),
+                    artistMetadata(data, multiPlayer = true),
+                    settingsRepository.carTitleMarqueeTitlePrefix.value,
+                    settingsRepository.carTitleMarqueeArtistPrefix.value,
+                )
                 val window = carMarqueeWindow(fullTitle, step)
                 if (window != lastWrittenTitle) {
                     writeMarqueeMetadata(data, window)
